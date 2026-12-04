@@ -13,7 +13,7 @@
 2. Запущены ли контейнеры: docker compose ps
    (app не running → docker compose up -d)
 3. Что в логах: docker compose logs --tail=50 app
-4. Доступна ли база: curl -s http://localhost:8000/db-check
+4. Доступна ли база: curl -s http://localhost:8000/ready
 5. Был недавно релиз? → откат: сменить тег образа на предыдущий
    В `compose.yaml` поменяй версию в строке `image:`, например:
 
@@ -22,7 +22,7 @@
 Затем:
 
     docker compose up -d
-    curl -i http://localhost:8000/health
+    curl http://localhost:8000/health
 
 ## Известные слабые места
 
