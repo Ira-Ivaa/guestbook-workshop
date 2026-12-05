@@ -1,8 +1,15 @@
+import time
 from contextlib import asynccontextmanager
 
 import psycopg
 import structlog
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Histogram,
+    generate_latest,
+)
 from pydantic import BaseModel
 
 from config import settings
@@ -15,6 +22,17 @@ structlog.configure(
     ],
 )
 logger = structlog.get_logger() 
+
+REQUESTS = Counter(
+    "http_requests_total",
+    "Всего HTTP-запросов",
+    ["method", "path", "status"],
+)
+LATENCY = Histogram(
+    "http_request_duration_seconds",
+    "Время ответа в секундах",
+    ["method", "path"],
+)
 
 def connect():
     return psycopg.connect(settings.database_url)
@@ -32,13 +50,20 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 @app.middleware("http")
-async def log_requests(request: Request, call_next):
+async def observe_requests(request: Request, call_next):
+    start = time.perf_counter()
     response = await call_next(request)
+    duration = time.perf_counter() - start
+
+    REQUESTS.labels(request.method, request.url.path, response.status_code).inc()
+    LATENCY.labels(request.method, request.url.path).observe(duration)
+
     logger.info(
         "http_request",
         method=request.method,
         path=request.url.path,
         status=response.status_code,
+        duration_ms=round(duration * 1000, 1)
     )
     return response
 
@@ -65,6 +90,10 @@ def readiness():
         logger.warning("readiness_failed", reason="database_unavailable")
         raise HTTPException(status_code=503, detail="not ready")
     return {"status": "ready"}
+
+@app.get("/metrics")
+def metrics():
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
 
 @app.get("/messages")
 def list_messages():
