@@ -52,20 +52,17 @@ app = FastAPI(lifespan=lifespan)
 @app.middleware("http")
 async def observe_requests(request: Request, call_next):
     start = time.perf_counter()
-    response = await call_next(request)
-    duration = time.perf_counter() - start
-
-    REQUESTS.labels(request.method, request.url.path, response.status_code).inc()
-    LATENCY.labels(request.method, request.url.path).observe(duration)
-
-    logger.info(
-        "http_request",
-        method=request.method,
-        path=request.url.path,
-        status=response.status_code,
-        duration_ms=round(duration * 1000, 1)
-    )
-    return response
+    status = 500
+    try:
+        response = await call_next(request)
+        status = response.status_code
+        return response
+    finally:
+        duration = time.perf_counter() - start
+        REQUESTS.labels(request.method, request.url.path, status).inc()
+        LATENCY.labels(request.method, request.url.path).observe(duration)
+        logger.info("http_request", method=request.method, path=request.url.path,
+                    status=status, duration_ms=round(duration * 1000, 1))
 
 
 class Message(BaseModel):
