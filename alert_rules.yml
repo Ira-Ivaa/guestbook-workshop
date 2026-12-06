@@ -10,10 +10,10 @@ groups:
           summary: "guestbook недоступен"
           description: "Prometheus не может опросить /metrics более 1 минуты."
       - alert: HighErrorRate
-        expr: (sum(rate(http_requests_total{status=~"5.."}[5m])) / sum(rate(http_requests_total[5m]))) > 0.05
-        for: 2m
+        expr: (sum(rate(http_requests_total{status=~"5.."}[1m])) / sum(rate(http_requests_total[1m]))) > 0.05
+        for: 30s
         labels:
           severity: critical
         annotations:
           summary: "Высокая доля ошибок в guestbook"
-          description: "Доля 5xx превышает 5% за последние 5 минут."
+          description: "Доля 5xx превышает 5% за последнюю минуту."
