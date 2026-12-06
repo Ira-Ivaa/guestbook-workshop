@@ -1,6 +1,6 @@
 services:
   app:
-    image: ghcr.io/ira-ivaa/guestbook-workshop:1.1.0
+    build: .
     ports:
       - "8000:8000"
     environment:
@@ -24,5 +24,31 @@ services:
       timeout: 3s
       retries: 5
 
+  prometheus:
+    image: prom/prometheus:v3.14.0
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./alert_rules.yml:/etc/prometheus/alert_rules.yml
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:13.1.4
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?задайте GRAFANA_PASSWORD в .env}
+
+  alertmanager:
+    image: prom/alertmanager:v0.34.0
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml
+    ports:
+      - "9093:9093"
+
 volumes:
   pgdata:
+  grafana_data:
