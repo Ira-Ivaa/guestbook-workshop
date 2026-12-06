@@ -89,6 +89,47 @@ Alertmanager ([alertmanager.yml](alertmanager.yml)) отправляет и ср
 Вернуть базу: `docker compose start db`. Через 1–2 минуты в логе появится
 `alert_received` со `"status": "resolved"`.
 
+## Результаты приёмочного теста
+
+Прогон от 2026-12-06 (время на скриншотах — UTC и местное).
+
+**1. Подняты все пять сервисов**
+
+![docker compose ps](docs/screenshots/01-compose-ps.png)
+
+**2. Prometheus опрашивает сервис: target `guestbook` в состоянии UP**
+
+![Prometheus targets](docs/screenshots/02-prometheus-target-up.png)
+
+**3. База работает: `/health` и `/ready` отвечают 200**
+
+![health и ready 200](docs/screenshots/03-health-ready-200.png)
+
+**4. База остановлена: `/ready` отвечает 503, `/health` по-прежнему 200**
+
+![stop db, ready 503](docs/screenshots/04-stop-db-ready-503.png)
+
+**5. k6 даёт управляемую нагрузку: 10 VU, 1 мин 45 с, запросы к `/ready`**
+
+![k6 run](docs/screenshots/05-k6-run.png)
+
+![k6 results](docs/screenshots/06-k6-results.png)
+
+`http_req_failed 100%` — так и задумано: при остановленной базе каждый ответ 503,
+k6 считает это ошибкой. Проверка «ответ 200 или 503» проходит на 100%.
+
+**6. Правило `HighErrorRate` в Prometheus в состоянии FIRING**
+
+![Prometheus alert firing](docs/screenshots/07-prometheus-alert-firing.png)
+
+**7. Alertmanager доставил алерт в сервис: в логе `alert_received`**
+
+![alert_received в логе](docs/screenshots/08-alert-received-log.png)
+
+**8. Дашборд RED во время нагрузки: доля ошибок почти 100%**
+
+![Grafana RED](docs/screenshots/09-grafana-red-dashboard.png)
+
 ## Разработка
 
     uv sync
