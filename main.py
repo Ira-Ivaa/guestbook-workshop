@@ -71,7 +71,7 @@ class Message(BaseModel):
 
 @app.get("/")
 def index():
-    return {"message": settings.greeting, "version": "1.2.0"}
+    return {"message": settings.greeting, "version": "1.3.0"}
 
 
 @app.get("/health")
